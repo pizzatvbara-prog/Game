@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>미연시 게임</title>
+<style>
+body {
+    margin: 0;
+    font-family: 'Malgun Gothic', sans-serif;
+    background-color: black;
+    overflow: hidden;
+}
+#background {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background-size: cover;
+    background-position: center;
+    z-index: -2;
+    transition: background-image 0.5s ease-in-out;
+}
+#character {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: 80%;
+    z-index: -1;
+    transition: opacity 0.3s;
+}
+#text-box {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    max-width: 800px;
+    padding: 20px;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border-radius: 10px;
+    font-size: 1.2em;
+}
+#name { font-weight: bold; margin-bottom: 10px; }
+.choice-btn {
+    display: block;
+    margin-top: 10px;
+    background: #fff; color: #000;
+    border: none; padding: 8px 12px;
+    border-radius: 5px; cursor: pointer; font-size: 1em;
+}
+#next-btn {
+    display: block;
+    margin-top: 10px;
+    background: #fff; color: #000;
+    border: none; padding: 8px 12px;
+    border-radius: 5px; cursor: pointer; font-size: 1em;
+}
+</style>
+</head>
+<body>
+
+<div id="background"></div>
+<img id="character" src="" alt="캐릭터">
+<div id="text-box">
+    <div id="name"></div>
+    <div id="dialogue"></div>
+    <div id="choices"></div>
+    <button id="next-btn">다음</button>
+</div>
+
+<script>
+// 장면 데이터
+const scenes = {
+    1: {
+        background: 'images/scene1.jpg',
+        dialogues: [
+            {name:'주인공', text:'오늘은 나의 대학 생활 첫 날!', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'잘 적응할 수 있겠지? 너무 떨린다…', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'일단은 늦기 전에 가볼까…?', character:'images/yuna_happy.png'}
+        ],
+        choices: [
+            {text:'간다', next: 2},
+            {text:'가지 않는다', next: 99.1} // 엔딩1
+        ]
+    },
+    2: {
+        background: 'images/scene2.jpg',
+        dialogues: [
+            {name:'주인공', text:'와… 여기가 해양대구나…', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'앞으로 내가 다닐 곳…!', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'(난 문을 열고 차가운 냉기를 맞으며 해양대 안으로 들어섰다.)', character:'images/yuna_happy.png'}
+        ],
+        nextScene: 3
+    },
+    3: {
+        background: 'images/scene3.jpg',
+        dialogues: [
+            {name:'주인공', text:'오 여기가 강의실이구나', character:'images/yuna_happy.png'},
+            {name:'???', text:'안녕?', character:'images/yuna_shy.png'}
+        ],
+        nextScene: 4
+    },
+    4: {
+        background: 'images/scene4.jpg',
+        dialogues: [
+            {name:'???', text:'너도 새내기야?', character:'images/yuna_shy.png'},
+            {name:'주인공', text:'아, 응 너도야?', character:'images/yuna_happy.png'},
+            {name:'???', text:'응! 반가워', character:'images/yuna_shy.png'},
+            {name:'윤소현', text:'난 소현이야 윤소현!', character:'images/yuna_happy.png'}
+        ],
+        choices: [
+            {text:'나는 000이야 ㅎㅎ', next: 4.1},
+            {text:'근데 웬 친한 척?', next: 99.2} // 엔딩2
+        ]
+    },
+    4.1: {
+        background: 'images/scene4.jpg',
+        dialogues:[
+            {name:'윤소현', text:'ㅎㅎ', character:'images/yuna_happy.png'}
+        ]
+    },
+    99.1: { // 엔딩1
+        background: 'images/scene99.jpg',
+        dialogues:[
+            {name:'주인공', text:'그렇게 나는 학교를 가지 않고 자퇴를 선택했다.', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'역시 이곳은 나에게 어울리지 않아…', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'(엔딩1) 나는야 고졸', character:'images/yuna_happy.png'}
+        ]
+    },
+    99.2: { // 엔딩2
+        background: 'images/scene99.jpg',
+        dialogues:[
+            {name:'윤소현', text:'ㅗ', character:'images/yuna_happy.png'},
+            {name:'주인공', text:'(엔딩2) 엿이나 먹어라', character:'images/yuna_happy.png'}
+        ]
+    }
+};
+
+let currentScene = 1;
+let currentDialogue = 0;
+
+const bg = document.getElementById('background');
+const charImg = document.getElementById('character');
+const nameBox = document.getElementById('name');
+const dialogueBox = document.getElementById('dialogue');
+const choicesDiv = document.getElementById('choices');
+const nextBtn = document.getElementById('next-btn');
+
+function showDialogue(){
+    const scene = scenes[currentScene];
+    const dialogue = scene.dialogues[currentDialogue];
+
+    // 배경
+    bg.style.backgroundImage = `url('${scene.background}')`;
+
+    // 캐릭터
+    if(dialogue.character){
+        charImg.src = dialogue.character;
+        charImg.style.opacity = 1;
+    } else {
+        charImg.style.opacity = 0;
+    }
+
+    // 대사
+    nameBox.textContent = dialogue.name;
+    dialogueBox.textContent = dialogue.text;
+
+    // 선택지 처리
+    if(scene.choices && currentDialogue === scene.dialogues.length -1){
+        nextBtn.style.display = 'none';
+        choicesDiv.innerHTML = '';
+        scene.choices.forEach(choice => {
+            const btn = document.createElement('button');
+            btn.textContent = choice.text;
+            btn.classList.add('choice-btn');
+            btn.addEventListener('click', ()=>{
+                currentScene = choice.next;
+                currentDialogue = 0;
+                choicesDiv.innerHTML = '';
+                nextBtn.style.display = 'block';
+                showDialogue();
+            });
+            choicesDiv.appendChild(btn);
+        });
+    } else {
+        choicesDiv.innerHTML = '';
+        nextBtn.style.display = 'block';
+    }
+}
+
+nextBtn.addEventListener('click', ()=>{
+    const scene = scenes[currentScene];
+    currentDialogue++;
+    if(currentDialogue >= scene.dialogues.length){
+        if(scene.nextScene){       // 장면 끝나면 nextScene으로 자동 이동
+            currentScene = scene.nextScene;
+            currentDialogue = 0;
+        } else {
+            currentDialogue = scene.dialogues.length -1;
+        }
+    }
+    showDialogue();
+});
+
+// 초기 화면 표시
+showDialogue();
+</script>
+
+</body>
+</html>
